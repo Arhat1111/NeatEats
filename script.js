@@ -1,6 +1,6 @@
 'use strict';
 const $ = s => document.querySelector(s), clamp = (x) => Math.max(0, Math.min(1, x)), mix = (a, b, t) => a + (b - a) * t, ease = t => { t = clamp(t); return t * t * (3 - 2 * t); }, seg = (p, a, b) => ease((p - a) / (b - a));
-const nav = $('#nav'), menu = $('.menu'), links = $('#links'), intro = $('.intro'), pin = $('.intro-pin'), story = $('.product-editorial'), sp = $('.editorial-pin'), glass = [...document.querySelectorAll('.glass')], reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const nav = $('#nav'), menu = $('.menu'), links = $('#links'), intro = $('.intro'), pin = $('.intro-pin'), detailsSection = $('#details'), glass = [...document.querySelectorAll('.glass')], reduced = matchMedia('(prefers-reduced-motion: reduce)');
 function closeMenu() { menu.setAttribute('aria-expanded', 'false'); links.classList.remove('open'); menu.textContent = 'Menu'; }
 menu.addEventListener('click', () => { if (links.classList.contains('open'))
     return closeMenu(); menu.setAttribute('aria-expanded', 'true'); links.classList.add('open'); menu.textContent = 'Close menu'; });
@@ -17,8 +17,8 @@ const style = (el, props) => Object.assign(el.style, props);
 let queued = false;
 function render() {
     queued = false;
-    const h = innerHeight, w = innerWidth, raw = progress(intro), p = siteMotion.sample("intro", raw), st = story.getBoundingClientRect().top;
-    nav.classList.toggle('light', st < h * .06 && st + story.offsetHeight > 0 || $('#details').getBoundingClientRect().top < 40 && $('#contact').getBoundingClientRect().top > 40);
+    const h = innerHeight, w = innerWidth, raw = progress(intro), p = siteMotion.sample("intro", raw);
+    nav.classList.toggle('light', detailsSection.getBoundingClientRect().top < 40 && $('#contact').getBoundingClientRect().top > 40);
     if (reduced.matches) {
         pin.style.background = "";
         $(".intro-copy").style.opacity = "";
@@ -56,11 +56,19 @@ function render() {
         o = scatter;
     } if (i === 1 || i === 2)
         d = mix(d, .48, scatter); d *= unit; style(g, { width: unit + 'px', height: unit + 'px', transform: `translate(calc(-50% + ${x * unit}px),calc(-50% + ${y * unit}px)) scale(${d / unit})`, opacity: o * (1 - vanish) }); });
-    // Bottle enters at macro scale, then recedes into the glass frame.
-    const enter = seg(p, .66, .76), zoom = seg(p, .75, .94), copy = seg(p, .49, .59);
-    style($('.product-scene'), { opacity: enter });
-    style($('.floating'), { transform: `translate(-50%,-50%) translateY(${mix(14, 0, zoom)}vh) rotate(${mix(13, 17, zoom)}deg) scale(${mix(2.9, .66, zoom)})` });
-    style($('.frame'), { opacity: zoom, transform: `translate(-50%,-50%) scale(${mix(1.7, .91, zoom)})` });
+    // The product footage is scrubbed by the same scroll timeline as the surrounding scene.
+    // Macro reveal and pullback into the optical frame.
+    const enter = seg(p, .655, .705);
+    const pullback = seg(p, .675, .855);
+    const rotation = clamp((p - .68) / .26);
+    const copy = seg(p, .49, .59);
+    const scene = $('.product-scene');
+    scene.style.opacity = enter;
+    scene.style.setProperty('--bottle-zoom', mix(3.15, 1, pullback));
+    scene.style.setProperty('--bottle-offset', `${mix(10, 0, pullback)}%`);
+    scene.style.setProperty('--frame-reveal', seg(p, .77, .90));
+    scene.style.setProperty('--frame-depth', mix(1.32, 1, seg(p, .77, .90)));
+    window.productSequenceProgress = rotation;
     style($('.stage-copy'), { opacity: copy, transform: `translateY(${(1 - copy) * 35}px)` });
     style($('.stage-facts'), { opacity: seg(p, .58, .89) });
 }
